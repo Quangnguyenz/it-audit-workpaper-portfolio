@@ -29,7 +29,7 @@ mitigation_lookup = excel_ref[["ERP User ID", "Compensating Control Verified?"]]
 sod_tested = user_role.merge(mitigation_lookup, on="ERP User ID", how="left")
 
 is_mitigated = has_conflict & (
-    sod_tested["Compensating Control Verified?"].astype(str).str.strip().str.upper() == "YES"
+    sod_tested["Compensating Control Verified?"].astype(str).str.strip().str.upper().str[:3] == "YES"
 )
 
 is_unmitigated = has_conflict & ~is_mitigated
