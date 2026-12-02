@@ -24,7 +24,6 @@ for rule_name, (col_a, col_b) in sod_rules.items():
 sod_cols = list(sod_rules.keys())
 
 has_conflict = (user_role[sod_cols] == "CONFLICT").any(axis=1)
-conflict_df = user_role[has_conflict]
 
 mitigation_lookup = excel_ref[["ERP User ID", "Compensating Control Verified?"]]
 sod_tested = user_role.merge(mitigation_lookup, on="ERP User ID", how="left")
@@ -35,10 +34,36 @@ is_mitigated = has_conflict & (
 
 is_unmitigated = has_conflict & ~is_mitigated
 
-sod_tested["Compensating Control Verified?"] = "No Action Required"
+sod_tested["Final Audit Disposition"] = "No Action Required"
 sod_tested.loc[is_mitigated, "Final Audit Disposition"] = "MITIGATED (Compensating Control)"
 sod_tested.loc[is_unmitigated, "Final Audit Disposition"] = "DEFICIENCY - REMEDIATE"
 
-print("is mitigated: ", len(is_mitigated))
-print("is unmitigated: ", len(is_unmitigated))
-print("excel reference deficiencies: ", sum(excel_ref["Final Audit Disposition"].astype(str).str.strip()=="DEFICIENCY - REMEDIATE"))
+conflict_df = sod_tested[has_conflict]
+
+summary_df = pd.DataFrame({
+    "Control / Population Metric": [
+        "Total ERP Users Tested (02_User_Role_Assignments)",
+        "Total Raw SoD Conflict Users",
+        "Mitigated Conflicts (Compensating Control)",
+        "Unmitigated Control Deficiencies (Remediate)",
+    ],
+    "Python_CAAT_Count": [
+        len(sod_tested),
+        len(conflict_df),
+        int(is_mitigated.sum()),
+        int(is_unmitigated.sum())
+    ],
+    "Excel_Workpaper_Count": [
+        len(excel_ref),
+        (excel_ref["Final Audit Disposition"] != "No Action Required").sum(),
+        (excel_ref["Final Audit Disposition"] == "MITIGATED (Compensating Control)").sum(),
+        (excel_ref["Final Audit Disposition"] == "DEFICIENCY - REMEDIATE").sum()
+    ]
+})
+
+summary_df["Variance"] = summary_df["Python_CAAT_Count"] - summary_df["Excel_Workpaper_Count"]
+
+with pd.ExcelWriter("sod_exceptions.xlsx", engine="openpyxl") as writer:
+    summary_df.to_excel(writer, sheet_name="IPE_&_Summary", index=False)
+    conflict_df.to_excel(writer, sheet_name="SoD_Conflicts", index=False)
+print(summary_df.to_string(index=False))
