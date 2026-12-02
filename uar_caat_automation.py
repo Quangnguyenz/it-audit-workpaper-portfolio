@@ -79,7 +79,7 @@ summary_df = pd.DataFrame({
 summary_df["Variance"] = summary_df["Python_CAAT_Count"] - summary_df["Excel_Workpaper_Count"]
 
 # 5. Export formatted audit workpaper
-with pd.ExcelWriter("audit_exceptions.xlsx", engine="openpyxl") as writer:
+with pd.ExcelWriter("uar_exceptions.xlsx", engine="openpyxl") as writer:
     summary_df.to_excel(writer, sheet_name="IPE_&_Summary", index=False)
     exceptions_df.to_excel(writer, sheet_name="UAR_Exceptions", index=False)
 
